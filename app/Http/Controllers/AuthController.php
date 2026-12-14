@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\SellerActionMail;
 use App\Models\Product;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Mailer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -22,20 +25,41 @@ class AuthController extends Controller
     {
         $credentials = $request->validate([
             'email' => ['required', 'email'],
-            'password' => ['required'],
+            'password' => ['required', 'string'],
         ], [
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
-        if (Auth::attempt($credentials + ['role' => 'penjual'], $request->boolean('remember'))) {
+        $pending = null;
+        if (Auth::attemptWhen($credentials + ['role' => 'penjual'], function (User $user) use (&$pending) {
+            if ($user->email_verified_at !== null) {
+                return true;
+            }
+
+            $pending = $user;
+
+            return false;
+        }, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            return redirect()->intended(route('penjual.dashboard'));
+            $intended = $request->session()->pull('url.intended');
+            $sellerPages = [route('penjual.dashboard'), route('penjual.foto')];
+            // Tujuan yang disimpan hanya dipakai jika merupakan halaman GET milik penjual.
+            if (is_string($intended) && in_array(strtok($intended, '?#'), $sellerPages, true)) {
+                return redirect()->to($intended);
+            }
+
+            return to_route('penjual.dashboard');
         }
 
-        return back()->withInput($request->only('email'))->withErrors(['email' => 'Email atau kata sandi salah.']);
+        if ($pending !== null) {
+            return $this->sendVerification($pending);
+        }
+
+        return to_route('login')->withInput($request->only('email'))->withErrors(['email' => 'Email atau kata sandi salah.']);
+        // Kredensial yang salah dikembalikan ke formulir masuk penjual.
     }
 
     public function showRegister()
@@ -84,13 +108,12 @@ class AuthController extends Controller
 
         $wa = '0'.ltrim(preg_replace('/\D+/', '', $data['whatsapp']), '0');
 
-        $tenant = DB::transaction(function () use ($data, $wa) {
+        $user = DB::transaction(function () use ($data, $wa) {
             $user = User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'password' => $data['password'],
                 'role' => 'penjual',
-                'email_verified_at' => now(),
             ]);
 
             $slug = Str::slug($data['business_name']);
@@ -98,7 +121,7 @@ class AuthController extends Controller
                 $slug .= '-'.Str::lower(Str::random(4));
             }
 
-            return Tenant::create([
+            Tenant::create([
                 'user_id' => $user->id,
                 'code' => 'TKT-'.now()->format('Y').'-'.str_pad((string) (Tenant::max('id') + 1), 4, '0', STR_PAD_LEFT),
                 'name' => $data['business_name'],
@@ -116,23 +139,62 @@ class AuthController extends Controller
                 'status' => 'approved',
                 'approved_at' => now(),
             ]);
+
+            return $user;
         });
 
-        Auth::login($tenant->user);
+        return $this->sendVerification($user);
+    }
+
+    private function sendVerification(User $user)
+    {
+        $url = URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
+            'id' => $user->id,
+            'hash' => sha1($user->email),
+        ]);
+        $sent = Mailer::send($user->email, new SellerActionMail(
+            $url, 60, 'Verifikasi email pedagang Bolo Tani', 'Verifikasi email'
+        ));
+
+        $redirect = to_route('login')->withInput(['email' => $user->email]);
+
+        return $sent
+            ? $redirect->with('status', 'Buka tautan verifikasi di email Anda untuk masuk ke dashboard.')
+            : $redirect->withErrors(['email' => 'Email verifikasi gagal dikirim. Masuk dengan sandi yang benar untuk mencoba lagi.']);
+    }
+
+    public function verify(Request $request, string $id, string $hash)
+    {
+        if ($request->isMethod('HEAD')) {
+            return response()->noContent();
+        }
+
+        $user = User::where('role', 'penjual')->findOrFail($id);
+        abort_unless(hash_equals(sha1($user->email), $hash), 403);
+
+        $verified = User::whereKey($user->id)->where('email', $user->email)
+            ->where('role', 'penjual')->whereNull('email_verified_at')
+            ->update(['email_verified_at' => now()]);
+
+        if ($verified === 0) {
+            return to_route('login')->with('status', 'Tautan sudah digunakan. Silakan masuk dengan kata sandi.');
+        }
+
+        Auth::login($user->refresh());
         $request->session()->regenerate();
 
-        return redirect()->route('penjual.dashboard')
-            ->with('ok', 'Pendaftaran berhasil. Selamat datang di Bolo Tani, lapak Anda sudah aktif!');
+        return to_route('penjual.dashboard')->with('ok', 'Email terverifikasi. Selamat datang di Bolo Tani!');
     }
 
     public function logout(Request $request)
     {
-        $admin = $request->user()?->isAdmin();
+        // Kenali area dan peran akun sebelum menghapus sesi. URL lama /keluar masih bisa dipakai admin.
+        $admin = $request->routeIs('admin.logout') || $request->user()?->isAdmin();
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route($admin ? 'admin.login' : 'login');
-        // 8.3 — Bagian 8 · Keluar admin — Akhiri sesi dan kembali ke login. Fungsi: Logout bersama menutup sesi, memperbarui token CSRF, lalu mengembalikan admin ke formulir masuk admin.
+        return to_route($admin ? 'admin.login' : 'login');
     }
 }

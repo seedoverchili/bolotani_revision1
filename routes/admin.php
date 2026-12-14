@@ -2,39 +2,46 @@
 
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\AuthController as SharedAuthController;
 use App\Http\Middleware\EnsureRole;
 use Illuminate\Support\Facades\Route;
-// 2.2 — Bagian 2 · Masuk admin — Hubungkan rute dengan controller. Fungsi: Mengimpor dua controller admin, pemeriksa peran dari fondasi, dan pembuat rute Laravel.
 
 Route::prefix('admin')->name('admin.')->group(function () {
+// 1.03 Menambahkan /admin di depan URL dan admin. di depan nama semua rute dalam grup.
     Route::middleware('guest')->group(function () {
+    // 1.04 Middleware bawaan ini mengizinkan pengguna yang belum login membuka rute masuk dan pemulihan sandi.
         Route::get('/masuk', [AuthController::class, 'showLogin'])->name('login');
+        // 1.05 GET /admin/masuk menjalankan showLogin() saat formulir diminta oleh browser.
         Route::post('/masuk', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.store');
-        // 2.4 — Bagian 2 · Masuk admin — Sediakan rute formulir dan pengiriman. Fungsi: GET menampilkan formulir masuk. POST memeriksa kredensial dengan batas percobaan dari fondasi.
+        // 1.11 POST /admin/masuk memanggil login() melalui pembatas percobaan throttle:login.
 
         Route::get('/lupa-sandi', [AuthController::class, 'forgot'])->name('password.request');
+        // 2.02 Menghubungkan halaman lupa sandi dengan fungsi forgot().
         Route::post('/lupa-sandi', [AuthController::class, 'sendLink'])->middleware('throttle:admin-reset')->name('password.email');
-        // 7.1 — Bagian 7 · Pemulihan sandi — Daftarkan rute lupa sandi. Fungsi: Menerima permintaan tautan pemulihan melalui email administrator.
+        // 2.05 Menjalankan sendLink(). Middleware admin-reset membatasi jumlah permintaan.
 
         Route::get('/atur-ulang-sandi/{token}', [AuthController::class, 'resetForm'])->name('password.reset');
+        // 2.18 Tautan di Mailtrap membuka resetForm() dan membawa token sebagai bagian dari URL.
         Route::post('/atur-ulang-sandi', [AuthController::class, 'reset'])->middleware('throttle:admin-reset')->name('password.update');
+        // 2.22 Meneruskan formulir ke reset() setelah melewati pembatas permintaan admin-reset.
         Route::view('/sandi-berhasil', 'admin.reset-done')->name('password.done');
-        // 7.15 — Bagian 7 · Pemulihan sandi — Siapkan rute penggantian sandi. Fungsi: Membuka tautan dari email, memproses sandi baru, lalu menyediakan halaman konfirmasi.
+        // 2.31 Membuka Blade admin.reset-done setelah redirect dari controller.
     });
 
     Route::middleware(['auth', EnsureRole::class.':admin'])->scopeBindings()->group(function () {
+    // 1.23 Dashboard dan aksi admin memerlukan sesi aktif serta peran admin. scopeBindings() juga mengikat produk pada lapak dalam URL.
+        Route::post('/keluar', [SharedAuthController::class, 'logout'])->name('logout');
+        // Logout admin memakai URL /admin/keluar agar pengalihan tetap di area admin.
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        // 4.01 GET /admin membuka dashboard admin dan daftar lapak.
         Route::get('/tenant/{tenant}', [DashboardController::class, 'show'])->name('tenant.show');
-        // 1.7 — Bagian 1 · Persetujuan produk — Buka dashboard admin. Fungsi: Admin yang telah masuk membuka dashboard. Rute detail di bawahnya menangani lapak yang nanti dipilih.
+        // 4.04 GET /admin/tenant/{tenant} memanggil show() dengan data lapak dari URL.
 
         Route::put('/tenant/{tenant}', [DashboardController::class, 'update'])->name('tenant.update');
-        // 4.5 — Bagian 4 · Edit lapak — Arahkan permintaan ke controller. Fungsi: Permintaan PUT untuk satu lapak diteruskan ke update() agar data profil diperiksa.
         Route::delete('/tenant/{tenant}', [DashboardController::class, 'destroy'])->name('tenant.destroy');
-        // 6.2 — Bagian 6 · Hapus lapak — Terima permintaan hapus. Fungsi: Permintaan DELETE untuk lapak yang dipilih diteruskan ke destroy().
 
         Route::patch('/tenant/{tenant}/produk/{product}/setujui', [DashboardController::class, 'approveProduct'])->name('tenant.product.approve');
-        // 1.13 — Bagian 1 · Persetujuan produk — Cocokkan produk dengan lapak. Fungsi: Rute PATCH mencari produk di lapak yang dipilih melalui scopeBindings, lalu menjalankan approveProduct().
+        // 4.08 Rute PATCH memanggil approveProduct(). scopeBindings memastikan produk berasal dari lapak pada URL.
         Route::delete('/tenant/{tenant}/produk/{product}', [DashboardController::class, 'destroyProduct'])->name('tenant.product.destroy');
-        // 5.2 — Bagian 5 · Hapus produk — Cocokkan produk dengan lapak. Fungsi: Rute DELETE memastikan produk milik lapak pada URL sebelum memanggil destroyProduct().
     });
 });
