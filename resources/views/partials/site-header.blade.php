@@ -11,7 +11,8 @@
         <div class="site-actions">
             @auth
                 <a class="pill-btn" href="{{ auth()->user()->isAdmin() ? route('admin.dashboard') : route('penjual.dashboard') }}">Dashboard</a>
-                <form method="POST" action="{{ route('logout') }}">
+                <form method="POST" action="{{ auth()->user()->isAdmin() ? route('admin.logout') : route('logout') }}">
+                    {{-- Tombol Keluar di marketplace memakai rute sesuai peran akun. --}}
                     @csrf
                     <button type="submit" class="pill-btn ghost">Keluar</button>
                 </form>
