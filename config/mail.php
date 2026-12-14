@@ -37,6 +37,17 @@ return [
 
     'mailers' => [
 
+        // Profil Email Sandbox untuk mencoba alur lupa sandi tanpa mengirim ke inbox asli.
+        'mailtrap' => [
+            'transport' => 'smtp',
+            'scheme' => 'smtp',
+            'host' => 'sandbox.smtp.mailtrap.io',
+            'port' => 2525,
+            'username' => env('MAILTRAP_USERNAME'),
+            'password' => env('MAILTRAP_PASSWORD'),
+            'timeout' => 10,
+        ],
+
         'smtp' => [
             'transport' => 'smtp',
             'scheme' => env('MAIL_SCHEME'),

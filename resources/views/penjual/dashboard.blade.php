@@ -19,9 +19,8 @@
 
     <section class="t-stats">
         <div class="t-stat">
-            <div class="row">TOTAL PRODUK AKTIF <span class="ico"><x-icon name="cube" :size="13" /></span></div>
+            <div class="row">TOTAL PRODUK <span class="ico"><x-icon name="cube" :size="13" /></span></div>
             <div class="big"><b>{{ $products->count() }}</b><small>Komoditas Tani</small></div>
-            <div class="sub"><span class="ready">● {{ $ready }} Ready</span><span style="color:#d0d5dd">|</span><span class="out">● {{ $out }} Habis</span></div>
         </div>
         <div class="t-stat">
             <div class="row">KLIK WHATSAPP (WA.ME) <span class="ico"><x-icon name="chat" :size="13" /></span></div>
@@ -82,14 +81,11 @@
 
     <section class="d-card t-cat" id="katalog">
         <div class="head">
-            <div>
-                <h2>Katalog Cepat &amp; Status Ketersediaan</h2>
-                <p class="hint">Ubah status stok produk tanpa membuka editor penuh.</p>
-            </div>
+            <h2>Katalog Produk</h2>
             <a class="d-btn" href="{{ route('penjual.produk.create') }}"><x-icon name="plus" :size="13" />Tambah Produk Baru</a>
         </div>
         <table class="t-table">
-            <thead><tr><th>KOMODITAS / BIBIT</th><th>HARGA SATUAN</th><th>KETERSEDIAAN</th><th>AKSI</th></tr></thead>
+            <thead><tr><th>KOMODITAS / BIBIT</th><th>HARGA SATUAN</th><th>AKSI</th></tr></thead>
             <tbody>
             @forelse ($products as $product)
                 <tr data-filter-row>
@@ -107,18 +103,13 @@
                     </td>
                     <td class="price"><b>{{ $product->priceFormatted() }}</b><small>/{{ \Illuminate\Support\Str::before($product->unit, ' ') }}</small></td>
                     <td>
-                        <form method="POST" action="{{ route('penjual.produk.stok', $product) }}" data-confirm="Ubah status {{ $product->name }} menjadi {{ $product->stock > 0 ? 'Habis' : 'Ready' }}?" data-confirm-title="Ubah ketersediaan?" data-confirm-ok="Ya, Ubah" data-confirm-tone="ok">@csrf @method('PATCH')
-                            <button type="submit" class="stock-btn {{ $product->stock > 0 ? 'ready' : 'out' }}" title="Ubah status stok">● {{ $product->stock > 0 ? 'Ready' : 'Habis' }}</button>
-                        </form>
-                    </td>
-                    <td>
                         <form method="POST" action="{{ route('penjual.produk.destroy', $product) }}" data-confirm="{{ $product->name }} akan dihapus permanen dari katalog dan marketplace." data-confirm-title="Hapus produk?" data-confirm-ok="Ya, Hapus" data-confirm-tone="danger">@csrf @method('DELETE')
                             <button type="submit" class="del-btn"><x-icon name="trash" :size="12" />Hapus</button>
                         </form>
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="4" style="text-align:center;padding:36px;font:500 12px/18px var(--pj);color:#667085">Belum ada produk. Tambahkan komoditas pertama Anda.</td></tr>
+                <tr><td colspan="3" style="text-align:center;padding:36px;font:500 12px/18px var(--pj);color:#667085">Belum ada produk. Tambahkan komoditas pertama Anda.</td></tr>
             @endforelse
             </tbody>
         </table>

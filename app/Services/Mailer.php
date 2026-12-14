@@ -18,7 +18,10 @@ class Mailer
 
             return true;
         } catch (Throwable $e) {
-            Log::error('Gagal mengirim email '.$mailable::class.': '.$e->getMessage());
+            Log::error('Gagal mengirim email.', [
+                'mailable' => $mailable::class,
+                'exception_type' => $e::class,
+            ]);
 
             return false;
         }

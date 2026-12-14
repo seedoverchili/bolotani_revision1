@@ -72,7 +72,6 @@ class ProductController extends Controller
                 'tags' => $data['tags'] ?? null,
                 'price' => $data['price'],
                 'unit' => Str::lower(trim($data['unit'])),
-                'stock' => 100,
                 'status' => 'pending',
                 // 1.4 — Bagian 1 · Persetujuan produk — Simpan produk dengan status pending. Fungsi: Menetapkan status awal produk ke pending saat menyimpannya untuk lapak pedagang.
                 'description' => self::cleanHtml($data['description']),
@@ -90,14 +89,6 @@ class ProductController extends Controller
 
         return redirect()->route('penjual.produk.create')->with('saved', true);
         // 1.5 — Bagian 1 · Persetujuan produk — Konfirmasikan pengajuan. Fungsi: Setelah produk dan foto tersimpan, pedagang kembali ke formulir dengan pesan pengajuan berhasil.
-    }
-
-    public function toggleStock(Request $request, Product $product)
-    {
-        $this->authorizeOwner($request, $product);
-        $product->update(['stock' => $product->stock > 0 ? 0 : 100]);
-
-        return redirect()->to(route('penjual.dashboard').'#katalog');
     }
 
     public function destroy(Request $request, Product $product)
