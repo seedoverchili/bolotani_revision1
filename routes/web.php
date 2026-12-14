@@ -5,7 +5,6 @@ use App\Http\Controllers\PasswordOtpController;
 use App\Http\Controllers\Penjual\DashboardController as PenjualDashboardController;
 use App\Http\Controllers\Penjual\PhotoController;
 use App\Http\Controllers\Penjual\ProductController;
- pembeli
 use App\Http\Controllers\WhatsAppController;
 use App\Http\Middleware\EnsureRole;
 use App\Livewire\Marketplace;
@@ -20,13 +19,6 @@ Route::get('/pedagang/{tenant:slug}', TenantProfile::class)->name('pedagang.show
 
 Route::get('/wa/produk/{product}', [WhatsAppController::class, 'product'])->name('wa.redirect');
 Route::get('/wa/pedagang/{tenant}', [WhatsAppController::class, 'tenant'])->name('wa.tenant');
-=======
-use App\Http\Middleware\EnsureRole;
-use Illuminate\Support\Facades\Route;
-
-Route::get('/', fn () => 'Fondasi Bolo Tani siap.')->name('marketplace');
-Route::get('/pedagang/{tenant:slug}', fn () => 'Etalase publik tersedia pada tahap pembeli.')->name('pedagang.show');
- main
 
 // ---------- Auth dan dashboard penjual ----------
 Route::middleware('guest')->group(function () {
@@ -34,6 +26,10 @@ Route::middleware('guest')->group(function () {
     Route::post('/masuk', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.store');
     Route::get('/daftar', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/daftar', [AuthController::class, 'register'])->middleware('throttle:register')->name('register.store');
+
+    Route::get('/verifikasi-email/{id}/{hash}', [AuthController::class, 'verify'])
+        ->middleware(['signed', 'throttle:10,1'])->name('verification.verify');
+    // Tautan pendaftaran penjual diverifikasi sebelum akun diaktifkan.
 
     Route::get('/lupa-sandi', [PasswordOtpController::class, 'request'])->name('password.request');
     Route::post('/lupa-sandi', [PasswordOtpController::class, 'send'])->middleware('throttle:otp-send')->name('password.email');
@@ -53,7 +49,6 @@ Route::middleware(['auth', EnsureRole::class.':penjual'])->prefix('penjual')->na
     Route::get('/produk/tambah', [ProductController::class, 'create'])->name('produk.create');
     Route::post('/produk', [ProductController::class, 'store'])->name('produk.store');
     // 1.2 — Bagian 1 · Persetujuan produk — Terima pengajuan pedagang. Fungsi: POST /penjual/produk meneruskan formulir pedagang ke ProductController::store().
-    Route::patch('/produk/{product}/stok', [ProductController::class, 'toggleStock'])->name('produk.stok');
     Route::delete('/produk/{product}', [ProductController::class, 'destroy'])->name('produk.destroy');
 });
 

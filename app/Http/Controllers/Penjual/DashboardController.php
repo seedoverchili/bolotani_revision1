@@ -17,8 +17,6 @@ class DashboardController extends Controller
         return view('penjual.dashboard', [
             'tenant' => $tenant,
             'products' => $products,
-            'ready' => $products->where('stock', '>', 0)->count(),
-            'out' => $products->where('stock', '<=', 0)->count(),
         ]);
     }
 

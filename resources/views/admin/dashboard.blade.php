@@ -82,8 +82,16 @@
                         @if ($tenant->pending_products_count)<div class="em" style="color:#b45309">{{ $tenant->pending_products_count }} menunggu persetujuan</div>@endif</td>
                     <td>
                         <div class="acts">
-                            <a class="ab o" href="{{ route('admin.tenant.show', $tenant) }}"><x-icon name="pencil" :size="10" />Detail &amp; Produk</a>
-                            <form method="POST" action="{{ route('admin.tenant.destroy', $tenant) }}" data-confirm="{{ $tenant->name }} beserta seluruh produknya akan dihapus permanen. Akun penjual juga dihapus jika ini lapak terakhirnya. Tindakan ini tidak bisa dibatalkan." data-confirm-title="Hapus tenant?" data-confirm-ok="Ya, Hapus" data-confirm-tone="danger">@csrf @method('DELETE')<button type="submit" class="ab r">Hapus Tenant</button>
+                            <a class="ab o" href="{{ route('admin.tenant.show', $tenant) }}"><x-icon name="archive" :size="10" />Detail &amp; Produk</a>
+                            <form method="POST"
+                                  action="{{ route('admin.tenant.destroy', $tenant) }}"
+                                  data-confirm="Lapak {{ $tenant->name }} beserta semua produknya akan dihapus permanen. Akun pedagang tetap ada."
+                                  data-confirm-title="Hapus lapak?"
+                                  data-confirm-ok="Ya, Hapus"
+                                  data-confirm-tone="danger">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="ab r">Hapus Lapak</button>
                             </form>
                         </div>
                     </td>

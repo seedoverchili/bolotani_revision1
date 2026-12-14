@@ -1,58 +1,39 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Bolo Tani
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Bolo Tani adalah marketplace agribisnis dengan panel admin untuk meninjau pengajuan produk. Pedagang mengirim produk berstatus `pending`. Admin dapat menerima pengajuan pending menjadi `approved` atau menolaknya dengan menghapus produk. Admin juga dapat menghapus lapak beserta produk dan fotonya. Marketplace menampilkan produk yang disetujui dari lapak yang juga disetujui. Ketersediaan produk dapat ditanyakan ke penjual melalui WhatsApp.
 
-## About Laravel
+## Menggunakan versi ini
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Ekstrak proyek di folder baru atau terapkan patch dari folder Git yang berisi `artisan`. Jika menjalankan salinan baru, pasang dependensi memakai `composer install` serta `npm ci` dan `npm run build`. File `.env.example` menyediakan template untuk konfigurasi lokal.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### Database yang sudah diimpor
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Jika memakai database MySQL hasil impor `bolotani.sql`, pertahankan `.env` lokal, terutama `APP_KEY`, koneksi database dan pengaturan Mailtrap. Pembaruan ini bisa langsung memakai skema yang sudah ada. Nama migration di dump lama bisa berbeda dari proyek, sehingga jangan menjalankan migration atau seeder pada database hasil impor hanya untuk memasang pembaruan ini.
 
-## Learning Laravel
+Untuk membuat **database demo baru**, gunakan konfigurasi database kosong. Buat kunci dengan `php artisan key:generate` jika belum ada, lalu jalankan `php artisan migrate` dan `php artisan db:seed` di database demo tersebut. Jalankan `php artisan storage:link` untuk menampilkan berkas produk dari penyimpanan publik.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Alur bagian admin
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+| Aksi | File awal | Hasil |
+| --- | --- | --- |
+| Buka halaman masuk | [routes/admin.php](routes/admin.php) | GET `/admin/masuk` menampilkan `resources/views/admin/login.blade.php`. |
+| Kirim formulir masuk | [AuthController admin](app/Http/Controllers/Admin/AuthController.php) | POST memvalidasi formulir, lalu Laravel Auth mencari akun admin dan mencocokkan sandinya. |
+| Keluar dari panel admin | [Layout dashboard](resources/views/components/layouts/dash.blade.php) | Formulir POST memakai `admin.logout`. Sesi berakhir dan browser kembali ke `/admin/masuk`. |
+| Minta tautan pemulihan | [AuthController admin](app/Http/Controllers/Admin/AuthController.php) dan [profil mailer](config/mail.php) | Broker membuat token dan mailer mengirim tautan. Halaman memakai pesan umum yang sama untuk setiap alamat. |
+| Buka detail lapak | [DashboardController admin](app/Http/Controllers/Admin/DashboardController.php) | Informasi lapak ditampilkan untuk membantu admin memeriksa produknya. |
+| Terima produk | [ProductModerationController admin](app/Http/Controllers/Admin/ProductModerationController.php) | PATCH mengubah status produk yang masih pending menjadi approved. |
+| Tolak produk | [Detail pedagang](resources/views/admin/tenant.blade.php) | DELETE menghapus produk pending dan fotonya setelah konfirmasi. |
+| Hapus lapak | [Dashboard admin](resources/views/admin/dashboard.blade.php) | DELETE menghapus lapak, produk, dan fotonya setelah konfirmasi. Akun pedagang tetap tercatat. |
+| Lihat hasil di marketplace | [Marketplace Livewire](app/Livewire/Marketplace.php) | Komponen menyaring produk dan lapak berdasarkan status persetujuan. |
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+Untuk Mailtrap Email Sandbox, isi `MAIL_MAILER=mailtrap`, `MAILTRAP_USERNAME`, dan `MAILTRAP_PASSWORD` di `.env` lokal. Sesuaikan `APP_URL` dengan alamat dan port yang dipakai di browser. Setelah mengubah konfigurasi, jalankan `php artisan config:clear`.
 
-## Agentic Development
+## Catatan perapian
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+1. Sisa merge di rute web, konfigurasi Composer, lockfile dan file tes dihapus. Marketplace Livewire menjadi rute beranda.
+2. Aktivasi akun penjual memakai tautan bertanda tangan dari formulir daftar. Rute pemulihan penjual lewat OTP dipertahankan sesuai versi tim.
+3. Validasi dan tujuan setelah login admin dirapikan. Pengiriman reset sandi admin punya profil Mailtrap dan pesan permintaan yang tetap umum bila pengiriman email gagal.
+4. Admin dapat menghapus lapak dari dashboard. Detail lapak menampilkan informasi serta tombol terima dan tolak untuk pengajuan yang masih menunggu.
+5. Tes memeriksa logout dari rute admin, sesi kedaluwarsa, CSRF, penolakan pengajuan, penayangan produk yang diterima, serta penghapusan lapak tanpa menghapus akun.
 
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
-```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Tes otomatis dapat dijalankan dengan ekstensi PDO SQLite melalui `php artisan test`. Pengaturan PHPUnit memakai SQLite sementara, sehingga tes terpisah dari database lokal yang dipakai untuk demo.

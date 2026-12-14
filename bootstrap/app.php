@@ -18,12 +18,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin', 'admin/*')
             ? route('admin.login')
             : route('login'));
-            // 1.25 redirectGuestsTo() memilih /admin/masuk untuk tamu yang mencoba URL admin. Untuk URL lainnya, tujuan menjadi halaman masuk penjual.
+        // 1.25 redirectGuestsTo() memilih /admin/masuk untuk tamu yang mencoba URL admin. Untuk URL lainnya, tujuan menjadi halaman masuk penjual.
 
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()->isAdmin()
             ? route('admin.dashboard')
             : route('penjual.dashboard'));
-            // 1.26 redirectUsersTo() dipakai saat pengguna yang sudah login membuka rute khusus tamu. Tujuannya dashboard sesuai peran akun.
+        // 1.26 redirectUsersTo() dipakai saat pengguna yang sudah login membuka rute khusus tamu. Tujuannya dashboard sesuai peran akun.
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (HttpException $exception, Request $request) {

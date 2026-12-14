@@ -25,7 +25,10 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        $data = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']], [
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ], [
             'email.required' => 'Email administrator wajib diisi.',
             'password.required' => 'Kata sandi wajib diisi.',
         ]);
@@ -33,11 +36,14 @@ class AuthController extends Controller
 
         if (Auth::attempt(['email' => $data['email'], 'password' => $data['password'], 'role' => 'admin'])) {
             $request->session()->regenerate();
+            $request->session()->forget('url.intended');
 
             return to_route('admin.dashboard');
         }
 
-        return back()->withInput($request->only('email'))->withErrors(['email' => 'Email atau kata sandi salah.']);
+        return to_route('admin.login')
+            ->withInput($request->only('email'))
+            ->withErrors(['email' => 'Email atau kata sandi salah.']);
     }
     // 2.12 — Bagian 2 · Masuk admin — Periksa kredensial dan buat sesi. Fungsi: Memeriksa email, sandi, dan peran admin sekaligus. Sesi baru dibuat setelah berhasil masuk.
 
@@ -61,7 +67,10 @@ class AuthController extends Controller
         });
         // 7.5 — Bagian 7 · Pemulihan sandi — Buat token dan kirim tautan. Fungsi: Broker membuat token sementara untuk akun admin. Tautan email mengarah langsung ke formulir admin.
 
-        return back()->with('status', 'Jika email terdaftar sebagai administrator, tautan pemulihan telah dikirim.');
+        return to_route('admin.password.request')->with(
+            'status',
+            'Permintaan pemulihan diterima. Jika email terdaftar sebagai administrator, periksa kotak masuk untuk tautan pemulihan.'
+        );
     }
     // 7.12 — Bagian 7 · Pemulihan sandi — Kembalikan pesan permintaan. Fungsi: Mengembalikan pesan yang sama untuk semua alamat sehingga status akun tetap privat.
 

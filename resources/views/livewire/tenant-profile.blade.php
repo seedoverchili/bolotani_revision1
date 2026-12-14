@@ -119,7 +119,7 @@
                         <small>{{ explode(' ', $tenant->owner_name)[0] }} langsung siap menjawab</small>
                     </div>
                 </div>
-                <p>Ada pertanyaan soal produk, stok, atau pengiriman? Diskusikan langsung dengan penjual melalui WhatsApp.</p>
+                <p>Ada pertanyaan soal produk atau pengiriman? Diskusikan langsung dengan penjual melalui WhatsApp.</p>
                 <a href="{{ route('wa.tenant', $tenant) }}" target="_blank" rel="noopener"><img src="{{ asset('images/icons/m3-wa-btn.svg') }}" alt="">Mulai Chat WhatsApp Sekarang</a>
             </div>
         </aside>

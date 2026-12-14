@@ -68,7 +68,7 @@ class DatabaseSeeder extends Seeder
     {
         $product = Product::updateOrCreate(
             ['slug' => $attrs['slug'] ?? Str::slug($attrs['name'])],
-            $attrs + ['tenant_id' => $tenant->id, 'stock' => 100, 'status' => 'approved']
+            $attrs + ['tenant_id' => $tenant->id, 'status' => 'approved']
         );
         $product->images()->delete();
         foreach (array_values($images) as $i => $path) {
@@ -143,7 +143,6 @@ class DatabaseSeeder extends Seeder
 
     private function markOutOfStock(): void
     {
-        Product::whereIn('sku', ['BLT-PPK-009', 'BLT-MDT-010'])->update(['stock' => 0]);
     }
 
     private function seedAdminDemoTenants(): void
@@ -164,8 +163,8 @@ class DatabaseSeeder extends Seeder
         ]);
         $subur->update(['created_at' => '2025-03-13 16:30:00']);
         $p = 'images/products/';
-        $this->product($subur, ['category' => 'produk_pertanian', 'name' => 'Bibit Alpukat Subur', 'sku' => 'TM-001', 'price' => 35000, 'unit' => 'batang', 'stock' => 120], [$p.'bibit-alpukat-kalibening.jpg']);
-        $this->product($subur, ['category' => 'produk_pertanian', 'name' => 'Bibit Cabai', 'sku' => 'TM-002', 'price' => 5000, 'unit' => 'polybag', 'stock' => 200, 'status' => 'pending'], [$p.'alpukat-5-area.jpg']);
+        $this->product($subur, ['category' => 'produk_pertanian', 'name' => 'Bibit Alpukat Subur', 'sku' => 'TM-001', 'price' => 35000, 'unit' => 'batang'], [$p.'bibit-alpukat-kalibening.jpg']);
+        $this->product($subur, ['category' => 'produk_pertanian', 'name' => 'Bibit Cabai', 'sku' => 'TM-002', 'price' => 5000, 'unit' => 'polybag', 'status' => 'pending'], [$p.'alpukat-5-area.jpg']);
     }
 
     private function seedRelated(): void
